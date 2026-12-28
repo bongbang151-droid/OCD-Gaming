@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chuẩn Không Cần Chỉnh — Game Sắp Xếp Cho Tín Đồ Gọn Gàng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-wood-1: #EFE3CE;
+      --bg-wood-2: #E4D2B4;
+      --card-bg: #FFFDF8;
+      --ink: #3B2F2F;
+      --ink-soft: #6F5E57;
+      --accent: #C85A32;
+      --accent-soft: #FCECE6;
+      --matcha: #5A7D5C;
+      --matcha-soft: #EBF3EB;
+      --shadow: 0 12px 32px rgba(59, 47, 47, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.08) 0px,
+          rgba(255, 255, 255, 0.08) 2px,
+          transparent 2px,
+          transparent 36px
+        ),
+        linear-gradient(160deg, var(--bg-wood-1), var(--bg-wood-2));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 36px;
+      overflow-x: hidden;
+    }
+
+    header {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1.5px solid rgba(59, 47, 47, 0.14);
+      background: var(--card-bg);
+      color: var(--ink);
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: #FFF7EB;
+      border-color: rgba(59, 47, 47, 0.28);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .level-tabs {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .level-tab {
+      flex: 1;
+      min-width: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(255, 253, 248, 0.72);
+    }
+
+    .level-tab.done::after {
+      content: "✓";
+      color: var(--matcha);
+      font-weight: 700;
+      margin-left: 4px;
+    }
+
+    .level-tab.active.done::after {
+      color: #FFFDF8;
+    }
+
+    .board-card {
+      width: 100%;
+      max-width: 760px;
+      background: var(--card-bg);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(59, 47, 47, 0.08);
+      position: relative;
+    }
+
+    .board-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .board-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .board-hint {
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 300px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #F6EFE2;
+      border: 1.5px dashed rgba(59, 47, 47, 0.14);
+      touch-action: none;
+    }
+
+    /* Khay gỗ / Đĩa sứ */
+    .tray {
+      position: absolute;
+      inset: 9% 8%;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #2F3338, #1F2327);
+      box-shadow: inset 0 4px 14px rgba(0,0,0,0.45), 0 12px 26px rgba(0,0,0,0.18);
+      border: 8px solid #8A5E3B;
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .tray.bento {
+      background: linear-gradient(145deg, #FFFDF9, #F2EBE0);
+      border: 8px solid #D4A373;
+      border-radius: 24px;
+      box-shadow: inset 0 4px 12px rgba(100, 80, 60, 0.14), 0 10px 24px rgba(0,0,0,0.12);
+    }
+
+    .tray.table {
+      background: linear-gradient(145deg, #E8DED1, #DDD0BF);
+      border: 6px solid #C7B69F;
+      border-radius: 18px;
+    }
+
+    /* Vùng gợi ý khi bật nút Gợi ý */
+    .ghost-slot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border: 2px dashed rgba(200, 90, 50, 0.55);
+      background: rgba(200, 90, 50, 0.08);
+      border-radius: 14px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .show-hints .ghost-slot {
+      opacity: 1;
+    }
+
+    /* Vật thể kéo thả */
+    .piece {
+      position: absolute;
+      transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+      cursor: grab;
+      transition: box-shadow 0.15s ease, filter 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      touch-action: none;
+    }
+
+    .piece:hover {
+      filter: brightness(1.04);
+    }
+
+    .piece.dragging {
+      cursor: grabbing;
+      z-index: 20;
+      filter: drop-shadow(0 12px 16px rgba(0,0,0,0.28));
+    }
+
+    .piece.selected {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+      border-radius: 14px;
+    }
+
+    .piece.locked {
+      cursor: default;
+      z-index: 1;
+    }
+
+    .piece.locked::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 14px;
+      border: 2px solid rgba(90, 125, 92, 0.0);
+      pointer-events: none;
+      animation: popRing 0.45s ease-out;
+    }
+
+    @keyframes popRing {
+      0% { transform: scale(0.92); border-color: rgba(124, 198, 128, 0.9); }
+      100% { transform: scale(1.16); border-color: rgba(124, 198, 128, 0); }
+    }
+
+    /* Sushi Nigiri */
+    .sushi {
+      width: 108px;
+      height: 54px;
+      border-radius: 28px;
+      position: relative;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.24), 0 8px 14px rgba(0,0,0,0.28);
+    }
+
+    .sushi::before {
+      /* Phần cơm */
+      content: "";
+      position: absolute;
+      inset: 5px 8px -4px 8px;
+      background: #FFF9EE;
+      border-radius: 20px;
+      z-index: -1;
+    }
+
+    .sushi.salmon {
+      background: repeating-linear-gradient(
+        118deg,
+        #F07B4E 0px,
+        #F07B4E 12px,
+        #FFAD87 12px,
+        #FFAD87 15px
+      );
+    }
+
+    .sushi.tuna {
+      background: linear-gradient(135deg, #D94848, #B52F2F);
+    }
+
+    .sushi.egg {
+      background: linear-gradient(180deg, #FFD65A, #F2B729);
+    }
+
+    .sushi.egg::after {
+      /* Dải rong biển */
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: -4px;
+      left: 50%;
+      width: 18px;
+      transform: translateX(-50%);
+      background: #232B24;
+    }
+
+    .sushi.ebi {
+      background: repeating-linear-gradient(
+        100deg,
+        #FF9A76 0px,
+        #FF9A76 14px,
+        #FFE0CF 14px,
+        #FFE0CF 18px
+      );
+    }
+
+    /* Macaron */
+    .macaron {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      box-shadow: inset 0 -6px 0 rgba(0,0,0,0.12), 0 6px 12px rgba(59,47,47,0.18);
+      position: relative;
+    }
+
+    .macaron::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255,255,255,0.45);
+    }
+
+    /* Dụng cụ bàn ăn */
+    .plate {
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #FFFFFF, #ECE6DC);
+      border: 8px solid #D9CFC1;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.15);
+    }
+
+    .chopsticks {
+      width: 18px;
+      height: 168px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .chopsticks span {
+      display: block;
+      width: 6px;
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #5C3A21, #9C6B43);
+      box-shadow: 2px 3px 6px rgba(0,0,0,0.2);
+    }
+
+    .spoon {
+      width: 34px;
+      height: 150px;
+      position: relative;
+    }
+
+    .spoon::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 30px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #F5F7F9, #B9C0C7);
+      box-shadow: 2px 4px 8px rgba(0,0,0,0.18);
+    }
+
+    .spoon::after {
+      content: "";
+      position: absolute;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 9px;
+      height: 108px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #D5DBE0, #A4ACB3);
+      box-shadow: 2px 4px 8px rgba(0,0,0,0.15);
+    }
+
+    .napkin {
+      width: 92px;
+      height: 132px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #C85A32, #A84421);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.18);
+      border: 2px solid rgba(255,255,255,0.25);
+    }
+
+    .toolbar {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+    }
+
+    .rotate-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Overlay chiến thắng */
+    .win-banner {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 253, 248, 0.88);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 30;
+    }
+
+    .win-banner.show {
+      display: flex;
+      animation: fadeIn 0.28s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .win-banner h2 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      color: var(--matcha);
+    }
+
+    .win-banner p {
+      margin: 0 0 16px;
+      color: var(--ink-soft);
+    }
+
+    @media (max-width: 600px) {
+      .sushi { width: 78px; height: 40px; }
+      .macaron { width: 52px; height: 52px; }
+      .plate { width: 108px; height: 108px; }
+      .chopsticks { height: 120px; }
+      .spoon { transform: scale(0.75); }
+      .napkin { width: 64px; height: 94px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>Chuẩn Không Cần Chỉnh</h1>
+      <p>Kéo, xoay và căn từng món đồ về đúng vị trí hoàn hảo.</p>
+    </div>
+    <div class="controls">
+      <button id="btnHint" type="button">💡 Gợi ý</button>
+      <button id="btnReset" type="button">↺ Chơi lại</button>
+      <button id="btnSound" type="button" aria-label="Bật/tắt âm thanh">🔊</button>
+    </div>
+  </header>
+
+  <nav class="level-tabs" id="levelTabs"></nav>
+
+  <main class="board-card">
+    <div class="board-meta">
+      <div>
+        <div class="board-title" id="levelTitle"></div>
+        <div class="board-hint" id="levelDesc"></div>
+      </div>
+      <div id="progressText" style="font-weight: 700; color: var(--accent);">0 / 0</div>
+    </div>
+
+    <div class="stage-wrap" id="stage">
+      <div class="tray" id="tray"></div>
+      <div class="win-banner" id="winBanner">
+        <h2>✨ Quá đã mắt!</h2>
+        <p id="winMsg">Mọi thứ đã thẳng tắp không lệch một milimet.</p>
+        <button id="btnNext" type="button" class="active">Màn tiếp theo →</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <span>Mẹo: Chạm chọn món đồ rồi bấm nút xoay hoặc dùng phím <strong>Q / E</strong>.</span>
+      <div class="rotate-controls">
+        <button id="btnRotL" type="button">↺ Xoay trái</button>
+        <button id="btnRotR" type="button">↻ Xoay phải</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // --- Âm thanh nhẹ bằng Web Audio API ---
+    let soundOn = true;
+    let audioCtx = null;
+
+    function playTone(freq, duration = 0.08, type = 'sine', gainVal = 0.08) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    const sfxSnap = () => {
+      playTone(520, 0.07, 'triangle', 0.09);
+      setTimeout(() => playTone(780, 0.11, 'sine', 0.08), 55);
+    };
+
+    const sfxWin = () => {
+      [523, 659, 784, 1046].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.22, 'triangle', 0.09), i * 85);
+      });
+    };
+
+    // --- Dữ liệu 3 màn chơi ---
+    const LEVELS = [
+      {
+        id: 'sushi',
+        name: '1. Khay Sushi Bị Lệch',
+        desc: 'Đặt 6 miếng nigiri thẳng hàng 2x3 trên khay đá đen.',
+        trayClass: '',
+        items: [
+          { id: 's1', type: 'sushi', variant: 'salmon', tx: 29, ty: 33, trot: 0, sx: 27, sy: 31, srot: -18 },
+          { id: 's2', type: 'sushi', variant: 'salmon', tx: 50, ty: 33, trot: 0, sx: 53, sy: 36, srot: 14 },
+          { id: 's3', type: 'sushi', variant: 'tuna',   tx: 71, ty: 33, trot: 0, sx: 70, sy: 31, srot: 22 },
+          { id: 's4', type: 'sushi', variant: 'egg',    tx: 29, ty: 67, trot: 0, sx: 32, sy: 71, srot: 12 },
+          { id: 's5', type: 'sushi', variant: 'ebi',    tx: 50, ty: 67, trot: 0, sx: 48, sy: 62, srot: -26 },
+          { id: 's6', type: 'sushi', variant: 'tuna',   tx: 71, ty: 67, trot: 0, sx: 74, sy: 68, srot: -10 }
+        ]
+      },
+      {
+        id: 'bento',
+        name: '2. Hộp Bánh Macaron',
+        desc: 'Xếp 8 chiếc macaron theo dải màu chuyển dần từ hồng sang xanh.',
+        trayClass: 'bento',
+        items: [
+          { id: 'm1', type: 'macaron', color: '#E85D75', tx: 24, ty: 35, trot: 0, sx: 62, sy: 66, srot: 0 },
+          { id: 'm2', type: 'macaron', color: '#F28F85', tx: 41, ty: 35, trot: 0, sx: 24, sy: 35, srot: 0 },
+          { id: 'm3', type: 'macaron', color: '#F8C48B', tx: 58, ty: 35, trot: 0, sx: 75, sy: 34, srot: 0 },
+          { id: 'm4', type: 'macaron', color: '#F6E28F', tx: 75, ty: 35, trot: 0, sx: 41, sy: 66, srot: 0 },
+          { id: 'm5', type: 'macaron', color: '#B7E0A8', tx: 24, ty: 65, trot: 0, sx: 58, sy: 35, srot: 0 },
+          { id: 'm6', type: 'macaron', color: '#78C7B1', tx: 41, ty: 65, trot: 0, sx: 75, sy: 65, srot: 0 },
+          { id: 'm7', type: 'macaron', color: '#72B0D9', tx: 58, ty: 65, trot: 0, sx: 41, sy: 35, srot: 0 },
+          { id: 'm8', type: 'macaron', color: '#8C8EDB', tx: 75, ty: 65, trot: 0, sx: 24, sy: 65, srot: 0 }
+        ]
+      },
+      {
+        id: 'table',
+        name: '3. Bộ Dụng Cụ Bàn Ăn',
+        desc: 'Căn thẳng khăn ăn, đĩa sứ, thìa và đôi đũa ngay ngắn.',
+        trayClass: 'table',
+        items: [
+          { id: 't1', type: 'napkin',     tx: 24, ty: 50, trot: 0, sx: 21, sy: 55, srot: -16 },
+          { id: 't2', type: 'plate',      tx: 50, ty: 50, trot: 0, sx: 53, sy: 46, srot: 0 },
+          { id: 't3', type: 'spoon',      tx: 72, ty: 50, trot: 0, sx: 70, sy: 54, srot: 20 },
+          { id: 't4', type: 'chopsticks', tx: 81, ty: 50, trot: 0, sx: 83, sy: 46, srot: -18 }
+        ]
+      }
+    ];
+
+    let currentIdx = 0;
+    const completed = new Set();
+    let selectedId = null;
+    let pieceStates = {};
+
+    const stage = document.getElementById('stage');
+    const tray = document.getElementById('tray');
+    const levelTabs = document.getElementById('levelTabs');
+    const levelTitle = document.getElementById('levelTitle');
+    const levelDesc = document.getElementById('levelDesc');
+    const progressText = document.getElementById('progressText');
+    const winBanner = document.getElementById('winBanner');
+    const btnNext = document.getElementById('btnNext');
+
+    function normAngle(a) {
+      let r = ((a + 180) % 360 + 360) % 360 - 180;
+      return r;
+    }
+
+    function renderTabs() {
+      levelTabs.innerHTML = '';
+      LEVELS.forEach((lvl, idx) => {
+        const b = document.createElement('button');
+        b.className = 'level-tab' + (idx === currentIdx ? ' active' : '') + (completed.has(lvl.id) ? ' done' : '');
+        b.textContent = lvl.name;
+        b.onclick = () => loadLevel(idx);
+        levelTabs.appendChild(b);
+      });
+    }
+
+    function updateProgress() {
+      const items = LEVELS[currentIdx].items;
+      const doneCount = items.filter(it => pieceStates[it.id]?.locked).length;
+      progressText.textContent = `${doneCount} / ${items.length}`;
+      if (doneCount === items.length) {
+        completed.add(LEVELS[currentIdx].id);
+        renderTabs();
+        setTimeout(() => {
+          sfxWin();
+          btnNext.textContent = currentIdx < LEVELS.length - 1 ? 'Màn tiếp theo →' : 'Chơi lại từ màn 1 ↺';
+          winBanner.classList.add('show');
+        }, 250);
+      }
+    }
+
+    function loadLevel(idx) {
+      currentIdx = idx;
+      selectedId = null;
+      pieceStates = {};
+      stage.classList.remove('show-hints');
+      winBanner.classList.remove('show');
+
+      const lvl = LEVELS[idx];
+      levelTitle.textContent = lvl.name;
+      levelDesc.textContent = lvl.desc;
+      tray.className = 'tray ' + lvl.trayClass;
+      tray.innerHTML = '';
+
+      lvl.items.forEach(item => {
+        // Tạo vùng gợi ý
+        const ghost = document.createElement('div');
+        ghost.className = 'ghost-slot';
+        ghost.style.left = item.tx + '%';
+        ghost.style.top = item.ty + '%';
+        if (item.type === 'sushi') { ghost.style.width = '112px'; ghost.style.height = '58px'; }
+        else if (item.type === 'macaron') { ghost.style.width = '76px'; ghost.style.height = '76px'; ghost.style.borderRadius = '50%'; }
+        else if (item.type === 'plate') { ghost.style.width = '160px'; ghost.style.height = '160px'; ghost.style.borderRadius = '50%'; }
+        else if (item.type === 'napkin') { ghost.style.width = '96px'; ghost.style.height = '136px'; }
+        else if (item.type === 'spoon') { ghost.style.width = '40px'; ghost.style.height = '156px'; }
+        else { ghost.style.width = '28px'; ghost.style.height = '172px'; }
+        tray.appendChild(ghost);
+
+        // Tạo vật thể
+        const el = document.createElement('div');
+        el.className = `piece ${item.type} ${item.variant || ''}`;
+        el.dataset.id = item.id;
+        if (item.color) el.style.backgroundColor = item.color;
+        if (item.type === 'chopsticks') el.innerHTML = '<span></span><span></span>';
+
+        const st = { x: item.sx, y: item.sy, rot: item.srot, locked: false, el, item };
+        pieceStates[item.id] = st;
+        applyTransform(st);
+        attachDrag(st);
+        tray.appendChild(el);
+      });
+
+      renderTabs();
+      updateProgress();
+    }
+
+    function applyTransform(st) {
+      st.el.style.left = st.x + '%';
+      st.el.style.top = st.y + '%';
+      st.el.style.setProperty('--rot', st.rot + 'deg');
+    }
+
+    function checkSnap(st) {
+      if (st.locked) return;
+      const dx = Math.abs(st.x - st.item.tx);
+      const dy = Math.abs(st.y - st.item.ty);
+      const dr = Math.abs(normAngle(st.rot - st.item.trot));
+      const angleOk = st.item.type === 'macaron' || st.item.type === 'plate' ? true : dr <= 9;
+
+      if (dx <= 5.5 && dy <= 6.5 && angleOk) {
+        st.x = st.item.tx;
+        st.y = st.item.ty;
+        st.rot = st.item.trot;
+        st.locked = true;
+        st.el.classList.remove('selected');
+        st.el.classList.add('locked');
+        applyTransform(st);
+        sfxSnap();
+        if (selectedId === st.item.id) selectedId = null;
+        updateProgress();
+      }
+    }
+
+    function selectPiece(id) {
+      selectedId = id;
+      Object.values(pieceStates).forEach(s => {
+        s.el.classList.toggle('selected', s.item.id === id && !s.locked);
+      });
+    }
+
+    function attachDrag(st) {
+      let dragging = false;
+      let startX = 0, startY = 0, origX = 0, origY = 0;
+
+      st.el.addEventListener('pointerdown', (e) => {
+        if (st.locked) return;
+        e.preventDefault();
+        selectPiece(st.item.id);
+        dragging = true;
+        st.el.classList.add('dragging');
+        st.el.setPointerCapture(e.pointerId);
+        startX = e.clientX;
+        startY = e.clientY;
+        origX = st.x;
+        origY = st.y;
+        playTone(300, 0.04, 'sine', 0.04);
+      });
+
+      st.el.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const rect = tray.getBoundingClientRect();
+        const dxPct = ((e.clientX - startX) / rect.width) * 100;
+        const dyPct = ((e.clientY - startY) / rect.height) * 100;
+        st.x = Math.max(8, Math.min(92, origX + dxPct));
+        st.y = Math.max(10, Math.min(90, origY + dyPct));
+        applyTransform(st);
+      });
+
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        st.el.classList.remove('dragging');
+        checkSnap(st);
+      };
+
+      st.el.addEventListener('pointerup', endDrag);
+      st.el.addEventListener('pointercancel', endDrag);
+    }
+
+    function rotateSelected(delta) {
+      if (!selectedId) return;
+      const st = pieceStates[selectedId];
+      if (!st || st.locked) return;
+      st.rot = normAngle(st.rot + delta);
+      applyTransform(st);
+      playTone(420, 0.03, 'triangle', 0.04);
+      checkSnap(st);
+    }
+
+    document.getElementById('btnRotL').onclick = () => rotateSelected(-6);
+    document.getElementById('btnRotR').onclick = () => rotateSelected(6);
+    document.getElementById('btnHint').onclick = () => stage.classList.toggle('show-hints');
+    document.getElementById('btnReset').onclick = () => loadLevel(currentIdx);
+    document.getElementById('btnSound').onclick = (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? '🔊' : '🔇';
+    };
+    btnNext.onclick = () => loadLevel((currentIdx + 1) % LEVELS.length);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'q' || e.key === 'Q' || e.key === 'ArrowLeft') rotateSelected(-6);
+      if (e.key === 'e' || e.key === 'E' || e.key === 'ArrowRight') rotateSelected(6);
+    });
+
+    loadLevel(0);
+  </script>
+</body>
+</html>
